@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dork Panel – exposure-awareness query builder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f6f9;--card:#fff;--ink:#12203a;--mut:#5b6679;--line:#d6dde7;--acc:#0b7a85;--accb:#e3f3f4;--warn:#fff4dc;--warnt:#7a5200;color-scheme:light;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1522;--card:#161f31;--ink:#e6ecf5;--mut:#9aa7bb;--line:#2a3750;--acc:#4cc3cf;--accb:#12323a;--warn:#33290f;--warnt:#f0c46a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1522;--card:#161f31;--ink:#e6ecf5;--mut:#9aa7bb;--line:#2a3750;--acc:#4cc3cf;--accb:#12323a;--warn:#33290f;--warnt:#f0c46a;color-scheme:dark}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif}
+main{max-width:920px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.5rem;margin:0 0 4px;font-weight:600}
+h2{font-size:1.05rem;margin:0 0 10px;font-weight:600}
+.sub{color:var(--mut);margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+.notice{background:var(--warn);color:var(--warnt);border-radius:8px;padding:10px 12px;font-size:.9rem;margin-bottom:16px}
+label{display:block;font-weight:500;font-size:.9rem;margin-bottom:2px}
+.hint{color:var(--mut);font-size:.8rem;margin:2px 0 0}
+input[type=text],input[type=date]{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit}
+input:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.out{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:1rem;background:var(--bg);border:2px solid var(--acc);border-radius:8px;padding:12px;min-height:3.2em;word-break:break-word;overflow-wrap:anywhere}
+.out.empty{color:var(--mut);border-style:dashed}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+button{font:inherit;font-weight:500;padding:8px 14px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.p{background:var(--acc);border-color:var(--acc);color:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) button.p{color:#06242a}}
+button:disabled{opacity:.45;cursor:not-allowed}
+.chk{display:flex;gap:8px;align-items:flex-start;font-size:.9rem;font-weight:400}
+.chk input{margin-top:4px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.tabs button[aria-pressed=true]{background:var(--accb);border-color:var(--acc);color:var(--acc)}
+.tpl{border-top:1px solid var(--line);padding:10px 0}
+.tpl:first-child{border-top:0}
+.tpl code{font-family:"IBM Plex Mono",monospace;font-size:.85rem;background:var(--bg);padding:2px 6px;border-radius:4px;word-break:break-word}
+.tpl p{margin:6px 0}
+.tpl b{font-weight:600}
+.hist{display:flex;gap:8px;align-items:center;border-top:1px solid var(--line);padding:8px 0}
+.hist code{flex:1;font-family:"IBM Plex Mono",monospace;font-size:.85rem;word-break:break-word}
+.hist small{color:var(--mut);white-space:nowrap}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:6px;font-size:.9rem;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<main>
+<h1>Dork Panel</h1>
+<p class="sub">Build Google search-operator queries from form fields, learn what each one reveals, and check your own organization’s public footprint.</p>
+<div class="notice">For education and authorized assessment only. Enter a domain you own or are authorized to assess. Don’t investigate or access third-party systems.</div>
+
+<section class="card">
+<h2>Query builder</h2>
+<div class="grid">
+<div><label for="site">Domain (site:)</label><input type="text" id="site" placeholder="example.com" autocomplete="off"><p class="hint">Limits results to one site. Use your own domain.</p></div>
+<div><label for="ft">File types (filetype:)</label><input type="text" id="ft" placeholder="pdf, xlsx, docx"><p class="hint">Comma-separated. Finds documents that were indexed by mistake.</p></div>
+<div><label for="it">Title contains (intitle:)</label><input type="text" id="it" placeholder="index of, login"><p class="hint">Page titles often give away what a page is: admin panels, directory listings.</p></div>
+<div><label for="iu">URL contains (inurl:)</label><input type="text" id="iu" placeholder="admin, backup"><p class="hint">URL paths reveal structure such as /admin or /uploads.</p></div>
+<div><label for="tx">Page text contains (intext:)</label><input type="text" id="tx" placeholder="confidential, sql syntax"><p class="hint">Matches words in the body: error messages, labels, internal notes.</p></div>
+<div><label for="ph">Exact phrase</label><input type="text" id="ph" placeholder="parent directory"><p class="hint">Wraps the phrase in quotes so words match in order.</p></div>
+<div><label for="kw">Extra keywords</label><input type="text" id="kw" placeholder="password reset"><p class="hint">Plain words added to the query.</p></div>
+<div><label for="ex">Exclude terms (-)</label><input type="text" id="ex" placeholder="careers, blog"><p class="hint">Removes noisy results. Prefix a term with site: to exclude a subdomain.</p></div>
+<div><label for="af">After date (after:)</label><input type="date" id="af"><p class="hint">Only pages indexed after this date.</p></div>
+<div><label for="bf">Before date (before:)</label><input type="date" id="bf"><p class="hint">Only pages indexed before this date.</p></div>
+</div>
+<div style="margin-top:16px"><label>Generated query</label>
+<div class="out empty" id="out" aria-live="polite">Fill in a field to build your query.</div></div>
+<label class="chk" style="margin-top:12px"><input type="checkbox" id="auth"><span>I own this domain or have written authorization to assess it.</span></label>
+<div class="row">
+<button class="p" id="open" disabled>Open in Google</button>
+<button id="copy" disabled>Copy query</button>
+<button id="clear">Clear fields</button>
+</div>
+</section>
+
+<section class="card">
+<h2>Template library</h2>
+<p class="sub" style="margin-bottom:10px">Each template fills the builder using your domain. Review the notes, then decide whether to run it.</p>
+<div class="tabs" id="tabs"></div>
+<div id="tpls"></div>
+</section>
+
+<section class="card">
+<h2>Saved queries</h2>
+<div id="hist"></div>
+<div class="row"><button id="hclear">Clear history</button></div>
+<p class="hint">History is kept in this browser only.</p>
+</section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const F=['site','ft','it','iu','tx','ph','kw','ex','af','bf'];
+
+const TPL=[
+{c:'Exposed documents',n:'Internal-looking documents',f:{ft:'pdf, docx, xlsx',tx:'confidential, internal use only'},
+ why:'Reports and spreadsheets are sometimes uploaded to public folders and then indexed. Labels like “confidential” suggest the author never meant them to be public.',
+ fix:'Move documents behind authentication, remove them from public paths, and request removal in Search Console.'},
+{c:'Exposed documents',n:'Spreadsheets and data exports',f:{ft:'xls, xlsx, csv'},
+ why:'Exports can hold customer or staff data. Search engines index them like any other file.',
+ fix:'Store exports outside the web root and add a noindex header for downloads.'},
+{c:'Login panels',n:'Admin and login pages',f:{iu:'admin, login'},
+ why:'Shows which management interfaces are reachable from the internet. Each one is a target for password guessing.',
+ fix:'Restrict admin pages by IP or VPN, enable multi-factor authentication, and keep them out of the index.'},
+{c:'Login panels',n:'Login page titles',f:{it:'login, sign in, admin'},
+ why:'Page titles often reveal the product or version behind a login, which helps an attacker pick known exploits.',
+ fix:'Use generic titles on login pages and keep software patched.'},
+{c:'Exposed directories',n:'Open directory listings',f:{it:'index of',ph:'parent directory'},
+ why:'A server that lists folder contents lets anyone browse files that were never linked.',
+ fix:'Disable directory listing (e.g. Options -Indexes in Apache, autoindex off in Nginx).'},
+{c:'Config files',n:'Configuration and environment files',f:{ft:'env, ini, conf, cfg, yml'},
+ why:'Config files frequently contain database passwords and API keys. Finding one indexed means secrets may already be public.',
+ fix:'Keep config outside the web root, block these extensions at the server, and rotate any exposed secret immediately.'},
+{c:'Config files',n:'Log files',f:{ft:'log'},
+ why:'Logs can include usernames, internal paths, session IDs and stack traces.',
+ fix:'Write logs outside the web root and deny web access to .log files.'},
+{c:'Backups',n:'Backup and old copies',f:{ft:'bak, old, sql, zip, tar'},
+ why:'Forgotten backups can contain full source code or database dumps.',
+ fix:'Remove stray backups from public folders and store them in access-controlled storage.'},
+{c:'Error messages',n:'Database and stack-trace errors',f:{tx:'sql syntax, stack trace, fatal error'},
+ why:'Verbose errors leak file paths, software versions and query structure, and can point to injection bugs.',
+ fix:'Turn off debug output in production and show a generic error page.'}
+];
+const CATS=[...new Set(TPL.map(t=>t.c))];
+let cat=CATS[0];
+
+const list=s=>s.split(',').map(x=>x.trim().replace(/["]/g,'')).filter(Boolean);
+const q=v=>/\s/.test(v)?'"'+v+'"':v;
+const grp=(op,vals,quote)=>{
+  if(!vals.length)return '';
+  const p=vals.map(v=>op+(quote?q(v):v.replace(/\s+/g,'')));
+  return p.length>1?'('+p.join(' OR ')+')':p[0];
+};
+function build(){
+  const v=k=>$(k).value.trim();
+  const parts=[];
+  const site=v('site').replace(/^https?:\/\//,'').replace(/\/.*$/,'');
+  if(site)parts.push('site:'+site);
+  parts.push(grp('filetype:',list(v('ft')).map(x=>x.replace(/^\./,'')),false));
+  parts.push(grp('intitle:',list(v('it')),true));
+  parts.push(grp('inurl:',list(v('iu')),false));
+  parts.push(grp('intext:',list(v('tx')),true));
+  if(v('ph'))parts.push('"'+v('ph').replace(/"/g,'')+'"');
+  if(v('kw'))parts.push(v('kw'));
+  if(v('af'))parts.push('after:'+v('af'));
+  if(v('bf'))parts.push('before:'+v('bf'));
+  list(v('ex')).forEach(t=>parts.push('-'+(t.startsWith('site:')?t:q(t))));
+  return parts.filter(Boolean).join(' ');
+}
+function render(){
+  const s=build(),o=$('out');
+  o.textContent=s||'Fill in a field to build your query.';
+  o.classList.toggle('empty',!s);
+  $('copy').disabled=!s;
+  $('open').disabled=!(s&&$('auth').checked&&$('site').value.trim());
+}
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),1600)}
+
+/* history */
+function loadH(){try{return JSON.parse(localStorage.getItem('dork_hist')||'[]')}catch(e){return[]}}
+function saveH(a){try{localStorage.setItem('dork_hist',JSON.stringify(a.slice(0,30)))}catch(e){}}
+let H=loadH();
+function pushH(s){H=[{q:s,t:new Date().toLocaleDateString()},...H.filter(x=>x.q!==s)];saveH(H);renderH()}
+function renderH(){
+  const el=$('hist');el.innerHTML='';
+  if(!H.length){el.innerHTML='<p class="hint">Nothing saved yet. Queries you copy or open appear here.</p>';$('hclear').hidden=true;return}
+  $('hclear').hidden=false;
+  H.forEach((h,i)=>{
+    const d=document.createElement('div');d.className='hist';
+    const c=document.createElement('code');c.textContent=h.q;
+    const s=document.createElement('small');s.textContent=h.t;
+    const b=document.createElement('button');b.textContent='Copy';b.onclick=()=>copyText(h.q);
+    const x=document.createElement('button');x.textContent='Delete';x.onclick=()=>{H.splice(i,1);saveH(H);renderH()};
+    d.append(c,s,b,x);el.append(d);
+  });
+}
+function copyText(s){
+  const done=()=>toast('Query copied');
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(s).then(done,fallback)}else fallback();
+  function fallback(){const a=document.createElement('textarea');a.value=s;document.body.appendChild(a);a.select();try{document.execCommand('copy');done()}catch(e){toast('Copy failed. Select the query and copy it manually.')}a.remove()}
+}
+
+/* templates */
+function renderTabs(){
+  const t=$('tabs');t.innerHTML='';
+  CATS.forEach(c=>{const b=document.createElement('button');b.textContent=c;b.setAttribute('aria-pressed',c===cat);b.onclick=()=>{cat=c;renderTabs();renderTpl()};t.append(b)});
+}
+function renderTpl(){
+  const el=$('tpls');el.innerHTML='';
+  TPL.filter(t=>t.c===cat).forEach(t=>{
+    const d=document.createElement('div');d.className='tpl';
+    const prev=Object.entries(t.f).map(([k,v])=>({ft:'filetype',it:'intitle',iu:'inurl',tx:'intext',ph:'phrase'}[k])+': '+v).join(' · ');
+    d.innerHTML='<b></b><p><code></code></p><p><b>What it reveals:</b> <span class="w"></span></p><p><b>How to fix it:</b> <span class="x"></span></p>';
+    d.querySelector('b').textContent=t.n;
+    d.querySelector('code').textContent=prev;
+    d.querySelector('.w').textContent=t.why;
+    d.querySelector('.x').textContent=t.fix;
+    const b=document.createElement('button');b.textContent='Load into builder';
+    b.onclick=()=>{const dom=$('site').value;F.forEach(k=>$(k).value='');$('site').value=dom;Object.entries(t.f).forEach(([k,v])=>$(k).value=v);render();$('out').scrollIntoView({behavior:'smooth',block:'center'});if(!dom)$('site').focus()};
+    d.append(b);el.append(d);
+  });
+}
+
+F.forEach(k=>$(k).addEventListener('input',render));
+$('auth').addEventListener('change',render);
+$('clear').onclick=()=>{F.forEach(k=>$(k).value='');$('auth').checked=false;render()};
+$('copy').onclick=()=>{const s=build();if(s){copyText(s);pushH(s)}};
+$('open').onclick=()=>{const s=build();pushH(s);window.open('https://www.google.com/search?q='+encodeURIComponent(s),'_blank','noopener')};
+$('hclear').onclick=()=>{H=[];saveH(H);renderH()};
+renderTabs();renderTpl();renderH();render();
+</script>
+</body>
+</html>
